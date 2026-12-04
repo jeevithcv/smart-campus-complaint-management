@@ -1,0 +1,17 @@
+{
+  "name": "smart-campus",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c blue,green \"npm run dev -w @smart-campus/api\" \"npm run dev -w @smart-campus/web\"",
+    "build": "npm run build -w @smart-campus/web",
+    "start": "npm run start -w @smart-campus/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
