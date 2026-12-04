@@ -6,7 +6,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { StatusBadge } from './shared.jsx';
 
-const palette = ['#7a83ff', '#51c5ac', '#e7ac65', '#ed7c88', '#59a9e7', '#b48df2', '#75bc86', '#e68e5c', '#5bc3d8', '#bd8da6'];
+const palette = ['#0f8b82', '#4b9fc2', '#e3a34f', '#dc7180', '#7185d9', '#8e75bd', '#65a883', '#d6855d', '#4daeb5', '#bc829a'];
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -18,6 +18,7 @@ export function DashboardPage() {
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
+    setError('');
     api('/analytics/dashboard').then(setData).catch((err) => setError(err.message));
   }, [refresh]);
 
@@ -40,7 +41,7 @@ export function DashboardPage() {
       <div className="dashboard-grid">
         <section className="panel trend-panel">
           <div className="panel-head"><div><h2>Requests over time</h2><p>A six-month look at campus care</p></div><span className="period-chip">LAST 6 MONTHS <ChevronTiny /></span></div>
-          <div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data.monthly} margin={{ left: -18, right: 4, top: 8, bottom: 0 }}><defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#757aff" stopOpacity={0.28} /><stop offset="100%" stopColor="#757aff" stopOpacity={0} /></linearGradient></defs><CartesianGrid stroke="#eef0f4" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#9299a7', fontSize: 11 }} dy={9} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#9299a7', fontSize: 11 }} /><Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #eaecf0', fontSize: 12, boxShadow: '0 8px 24px #17203312' }} /><Area type="monotone" dataKey="count" name="Requests" stroke="#747bfa" strokeWidth={2.5} fill="url(#trendFill)" /></AreaChart></ResponsiveContainer></div>
+          <div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data.monthly} margin={{ left: -18, right: 4, top: 8, bottom: 0 }}><defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0f8b82" stopOpacity={0.28} /><stop offset="100%" stopColor="#0f8b82" stopOpacity={0} /></linearGradient></defs><CartesianGrid stroke="#e6efec" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#9299a7', fontSize: 11 }} dy={9} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#9299a7', fontSize: 11 }} /><Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #eaecf0', fontSize: 12, boxShadow: '0 8px 24px #17203312' }} /><Area type="monotone" dataKey="count" name="Requests" stroke="#0f8b82" strokeWidth={2.5} fill="url(#trendFill)" /></AreaChart></ResponsiveContainer></div>
         </section>
         <section className="panel category-panel">
           <div className="panel-head"><div><h2>Where it matters</h2><p>Requests by category</p></div><span className="panel-menu">···</span></div>

@@ -8,6 +8,7 @@ import { StatusBadge, statusList } from './shared.jsx';
 
 export function ComplaintsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState({ search: '', status: 'All statuses', category: 'All categories' });
@@ -27,6 +28,7 @@ export function ComplaintsPage() {
   }, [filters]);
   useEffect(() => {
     setLoading(true);
+    setError('');
     api(`/complaints${query ? `?${query}` : ''}`).then((r) => setItems(r.complaints)).catch((err) => setError(err.message)).finally(() => setLoading(false));
   }, [query, reload]);
   useEffect(() => {
@@ -37,7 +39,7 @@ export function ComplaintsPage() {
     <div className="page-heading heading-with-action"><div><div className="eyebrow"><span className="eyebrow-dot" /> CAMPUS REQUESTS</div><h1>{title}</h1><p>{user.role === 'student' ? 'Every update, all in one place.' : 'Keep campus issues moving in the right direction.'}</p></div>{user.role === 'student' && <Link className="button button-primary" to="/complaints/new"><Plus size={16} /> New complaint</Link>}</div>
     <div className="filter-toolbar"><div className="search-field"><Search size={16} /><input placeholder="Search by title or complaint ID" value={filters.search} onChange={(e) => setFilters({...filters,search:e.target.value})} /></div><div className="filter-control"><Filter size={15} /><select aria-label="Filter by status" value={filters.status} onChange={(e) => setFilters({...filters,status:e.target.value})}><option>All statuses</option>{statusList.map((status) => <option key={status}>{status}</option>)}</select><ChevronDown size={14} /></div><div className="filter-control category-filter"><select aria-label="Filter by category" value={filters.category} onChange={(e) => setFilters({...filters,category:e.target.value})}><option>All categories</option>{categories.map((category) => <option key={category}>{category}</option>)}</select><ChevronDown size={14} /></div><span className="results-count">{items.length} {items.length === 1 ? 'request' : 'requests'}</span></div>
     {error && <div className="alert-error page-alert">{error}</div>}
-    {loading ? <div className="loading-panel"><span className="loader" /> Loading requests…</div> : items.length ? <div className="panel complaint-table-wrap"><table className="complaint-table"><thead><tr><th>REQUEST</th><th>CATEGORY</th><th>LOCATION</th>{user.role !== 'student' && <th>REPORTED BY</th>}<th>UPDATED</th><th>STATUS</th><th /></tr></thead><tbody>{items.map((item) => <tr key={item._id} onClick={() => window.location.assign(`/complaints/${item._id}`)}><td><div className="table-title"><div className="recent-icon"><ComplaintIcon category={item.category} /></div><div><strong>{item.title}</strong><span>{item.complaintId}</span></div></div></td><td>{item.category}</td><td><span className="table-location"><MapPin size={13} />{item.location}</span></td>{user.role !== 'student' && <td>{item.reporter?.name || '—'}</td>}<td>{formatDate(item.updatedAt)}</td><td><StatusBadge status={item.status} /></td><td><ChevronRight size={16} className="row-arrow" /></td></tr>)}</tbody></table></div> : <div className="panel"><EmptyState title="Nothing here yet." text={filters.search || filters.status !== 'All statuses' ? 'Try adjusting your filters.' : 'When there’s a request, it’ll show up here.'} action={user.role === 'student' && <Link className="subtle-link" to="/complaints/new">Report an issue <ArrowRight size={14} /></Link>} /></div>}
+    {loading ? <div className="loading-panel"><span className="loader" /> Loading requests…</div> : items.length ? <div className="panel complaint-table-wrap"><table className="complaint-table"><thead><tr><th>REQUEST</th><th>CATEGORY</th><th>LOCATION</th>{user.role !== 'student' && <th>REPORTED BY</th>}<th>UPDATED</th><th>STATUS</th><th /></tr></thead><tbody>{items.map((item) => <tr key={item._id} onClick={() => navigate(`/complaints/${item._id}`)}><td><div className="table-title"><div className="recent-icon"><ComplaintIcon category={item.category} /></div><div><strong>{item.title}</strong><span>{item.complaintId}</span></div></div></td><td>{item.category}</td><td><span className="table-location"><MapPin size={13} />{item.location}</span></td>{user.role !== 'student' && <td>{item.reporter?.name || '—'}</td>}<td>{formatDate(item.updatedAt)}</td><td><StatusBadge status={item.status} /></td><td><ChevronRight size={16} className="row-arrow" /></td></tr>)}</tbody></table></div> : <div className="panel"><EmptyState title="Nothing here yet." text={filters.search || filters.status !== 'All statuses' ? 'Try adjusting your filters.' : 'When there’s a request, it’ll show up here.'} action={user.role === 'student' && <Link className="subtle-link" to="/complaints/new">Report an issue <ArrowRight size={14} /></Link>} /></div>}
   </div>;
 }
 
@@ -95,8 +97,22 @@ export function ComplaintDetailPage() {
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
-    api(`/complaints/${id}`).then((r) => { setComplaint(r.complaint); setHistory(r.history); }).catch((e) => setError(e.message));
-    if (user.role === 'admin') api('/users?role=faculty').then((r) => setFaculty(r.users)).catch(() => {});
+    let active = true;
+    setError('');
+    api(`/complaints/${id}`)
+      .then((r) => {
+        if (active) {
+          setComplaint(r.complaint);
+          setHistory(r.history);
+        }
+      })
+      .catch((e) => { if (active) setError(e.message); });
+    if (user.role === 'admin') {
+      api('/users?role=faculty')
+        .then((r) => { if (active) setFaculty(r.users); })
+        .catch((e) => { if (active) setError(`Couldn’t load faculty: ${e.message}`); });
+    }
+    return () => { active = false; };
   }, [id, refresh, user.role]);
   async function run(action, payload) {
     setBusy(true); setError('');

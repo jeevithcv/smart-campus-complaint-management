@@ -33,12 +33,24 @@ export function AppShell({ children }) {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [noticeCount, setNoticeCount] = useState(0);
+  const [noticeError, setNoticeError] = useState('');
   const [apiStatus, setApiStatus] = useState('checking');
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    api('/notifications?unread=true').then((r) => setNoticeCount(r.notifications.length)).catch(() => {});
+    let active = true;
+    api('/notifications?unread=true')
+      .then((r) => {
+        if (active) {
+          setNoticeCount(r.notifications.length);
+          setNoticeError('');
+        }
+      })
+      .catch((error) => {
+        if (active) setNoticeError(error.message);
+      });
+    return () => { active = false; };
   }, [location.pathname]);
 
   useEffect(() => {
@@ -114,6 +126,7 @@ export function AppShell({ children }) {
             <button className="avatar topbar-avatar" onClick={() => navigate('/profile')} aria-label="Open profile">{initials}</button>
           </div>
         </header>
+        {noticeError && <div className="alert-error notification-alert" role="status">Couldn’t refresh notifications: {noticeError}</div>}
         <motion.div key={location.pathname} className="page-content" initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
           {children}
         </motion.div>
